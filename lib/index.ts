@@ -1,9 +1,16 @@
-import Request from "./Request";
-import Analytics from "./Analytics";
-import type { ImagesStructure } from "./types";
-import { CreateImagesWrapper } from "./Util";
-import pkg from "../package.json";
-export type * from "./types";
+import { readFileSync } from "node:fs";
+
+import Analytics from "./Analytics.ts";
+import Request from "./Request.ts";
+import { CreateImagesWrapper } from "./Util.ts";
+
+import type { ImagesStructure } from "./types.ts";
+export type * from "./types.ts";
+export type { BotAnalytics, PostStats } from "./Analytics.ts";
+export { APIError } from "./Request.ts";
+export { CategoryList } from "./Util.ts";
+
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
 
 export default class CheweyAPI {
     analytics = new Analytics(this);
@@ -22,14 +29,14 @@ export default class CheweyAPI {
         }
         this.apiKey = apiKey;
         this.userAgent = userAgent ?? `CheweyAPI/${pkg.version} (https://npm.im/cheweyapi)`;
-        this.images = CreateImagesWrapper((path, raw) => this.request<{ data: string; }>("GET", path).then(r => raw ? r : r.data));
+        this.images = CreateImagesWrapper((path, raw) => this.request<{ data: string }>("GET", path).then(r => raw ? r : r.data));
     }
 
     /**
      * Get a list of the available endpoints.
      */
-    async getEndpoints() {
-        return this.request<{ data: Record<string, string>; }>("GET", "/endpoints").then(d => Object.keys(d.data));
+    async getEndpoints(): Promise<Array<string>> {
+        return this.request<{ data: Record<string, string> }>("GET", "/endpoints").then(d => Object.keys(d.data));
     }
 
     /**
@@ -39,12 +46,12 @@ export default class CheweyAPI {
      * @param port The port of the server, default 25565
      * @param bg The background type
      */
-    async mcap(ip: string, port = 25565, bg: "default" | "nether" | "night" | "sunset" = "default") {
-        return this.request<{ data: string; }>("GET", `/mcap/server/${ip}/${port}/${bg}`).then(r => r.data);
+    async mcap(ip: string, port = 25565, bg: "default" | "nether" | "night" | "sunset" = "default"): Promise<string> {
+        return this.request<{ data: string }>("GET", `/mcap/server/${ip}/${port}/${bg}`).then(r => r.data);
     }
 
     /** @internal */
-    async request<R extends Record<string, unknown> | string>(method: "GET" | "POST", path: string, body?: Record<string, unknown>, followRedirects?: boolean) {
+    async request<R extends Record<string, unknown> | string>(method: "GET" | "POST", path: string, body?: Record<string, unknown>, followRedirects?: boolean): Promise<R> {
         return Request<R>(path, method, body ?? null, this.apiKey, this.userAgent, followRedirects);
     }
 }

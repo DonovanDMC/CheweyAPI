@@ -2,11 +2,15 @@
 ##### An api wrapper for https://api.chewey-bot.top, with full api coverage as of 09/27/2023.
 ######  Consult the api's [docs](https://api-docs.chewey-bot.top/) or [the source code](https://github.com/DonovanDMC/CheweyAPI) for endpoints.
 
+### Installation
+```bash
+pnpm add cheweyapi
+```
+
+**This package is ESM only. [Your project should be too.](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c)** It needs Node 20.19 or newer.
+
 ### Basic Usage
 ```ts
-// commonjs
-const CheweyAPI = require("cheweyapi");
-// typescript
 import CheweyAPI from "cheweyapi";
 
 // an api key is REQUIRED
@@ -54,5 +58,5 @@ chewey.analytics.initAutoPosting({
 });
 
 // to stop
-chewey.analytics.stopAutoPosting();
+chewey.analytics.stopAutoPost();
 ```

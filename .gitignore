@@ -1,3 +1,6 @@
-node_modules/
-test/
-dist/
+/node_modules
+/.vscode
+/.idea
+/.env
+/dist
+/test/run.ts

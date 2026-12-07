@@ -1,4 +1,4 @@
-import * as https from "node:https";
+export const API_HOST = "api.chewey-bot.top";
 
 export class APIError extends Error {
     body: string;
@@ -14,60 +14,36 @@ export class APIError extends Error {
         this.body = body;
     }
 
-    override toString() {
+    override toString(): string {
         return `APIError[${this.method} ${this.path}]`;
     }
 }
 
-export default async function Request<R extends Record<string, unknown> | string>(path: string, method: "GET" | "POST", body: Record<string, unknown> | null, apiKey: string, userAgent: string, followRedirects = true) {
-    return new Promise<R>((resolve, reject) => {
-        const req = https
-            .request({
-                host:     "api.chewey-bot.top",
-                port:     443,
-                protocol: "https:",
-                path,
-                headers:  {
-                    "Host":          "api.chewey-bot.top",
-                    "User-Agent":    userAgent,
-                    "Authorization": apiKey,
-                    "Accept":        "application/json",
-                    ...(method === "POST" ? {
-                        "Content-Type": "application/json"
-                    } : {})
-                },
-                method
-            }, res => {
-                const data = [] as Array<Buffer>;
-
-                res
-                    .on("error", err => reject(err))
-                    .on("data", (d: Buffer) => data.push(d))
-                    .on("end", () => {
-                        if (res.statusCode) {
-                            if (res.statusCode >= 400) {
-                                throw new APIError(res.statusCode, path, "GET", Buffer.concat(data).toString());
-                            } else if (res.statusCode >= 300) {
-                                if (followRedirects) {
-                                    Request<R>(res.headers.location ?? "", "GET", body, apiKey, userAgent, false)
-                                        .then(resolve)
-                                        .catch(reject);
-                                } else {
-                                    if (res.headers.location) {
-                                        resolve(res.headers.location as R);
-                                    } else {
-                                        reject(new Error("No location header"));
-                                    }
-                                }
-                            }
-                        }
-                        resolve(JSON.parse(Buffer.concat(data).toString()) as R);
-                    });
-            });
-        if (method === "POST" && body) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            req.write(JSON.stringify(body, (k, v) => typeof v === "bigint" ? String(v) : v));
-        }
-        req.end();
+export default async function Request<R extends Record<string, unknown> | string>(path: string, method: "GET" | "POST", body: Record<string, unknown> | null, apiKey: string, userAgent: string, followRedirects = true): Promise<R> {
+    const res = await fetch(new URL(path, `https://${API_HOST}`), {
+        method,
+        headers: {
+            "User-Agent": userAgent,
+            "Authorization": apiKey,
+            "Accept": "application/json",
+            ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+        },
+        body: method === "POST" && body ? JSON.stringify(body, (k, v: unknown) => typeof v === "bigint" ? String(v) : v) : undefined,
+        redirect: followRedirects ? "follow" : "manual",
     });
+
+    if (res.status >= 400) {
+        throw new APIError(res.status, path, method, await res.text());
+    }
+
+    // only reached with followRedirects off, where the location is what we want
+    if (res.status >= 300) {
+        const location = res.headers.get("location");
+        if (!location) {
+            throw new Error("No location header");
+        }
+        return location as R;
+    }
+
+    return await res.json() as R;
 }

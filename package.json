@@ -1,46 +1,65 @@
 {
   "name": "cheweyapi",
-  "version": "2.0.4",
-  "description": "NodeJS Wrapper for https://api.chewey-bot.top.",
-  "main": "./dist/lib/index.js",
-  "types": "./dist/lib/index.d.ts",
-  "module": "./esm.mjs",
+  "version": "3.0.0",
+  "description": "API Wrapper for https://api.chewey-bot.top.",
+  "license": "MIT",
+  "author": "Donovan_DMC <hewwo@yiff.rocks>",
+  "type": "module",
+  "packageManager": "pnpm@11.3.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/lib/index.d.ts",
-      "require": "./dist/lib/index.js",
-      "import": "./esm.mjs"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     }
   },
-  "scripts": {
-    "prepublishOnly": "rm -rf dist && tsc && cp lib/types.d.ts dist/lib && echo Build Finished"
+  "engines": {
+    "node": ">=20.19.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DonovanDMC/CheweyAPI.git"
+    "url": "https://github.com/DonovanDMC/CheweyAPI"
+  },
+  "homepage": "https://github.com/DonovanDMC/CheweyAPI#readme",
+  "bugs": {
+    "url": "https://github.com/DonovanDMC/CheweyAPI/issues"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "node --test test/**/*.test.ts",
+    "prepublishOnly": "pnpm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "^24.19.2",
+    "@uwu-codes/eslint-config": "^2.0.11",
+    "eslint": "^9.39.5",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-unicorn": "^59.0.1",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "globals": "^16.5.0",
+    "jiti": "^2.7.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "tsconfig.json"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "keywords": [
     "chewey-bot",
     "chewey-bot-api",
     "api"
-  ],
-  "author": "Donovan_DMC (https://donovan.is.gay)",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/DonovanDMC/CheweyAPI/issues"
-  },
-  "homepage": "https://github.com/DonovanDMC/CheweyAPI#readme",
-  "files": [
-    "/dist",
-    "esm.mjs"
-  ],
-  "devDependencies": {
-    "@types/node": "^20.6.5",
-    "@uwu-codes/eslint-config": "^1.1.26",
-    "@uwu-codes/tsconfig": "^1.0.7",
-    "eslint": "^8.50.0",
-    "oceanic.js": "^1.8.1",
-    "ts-node": "^10.9.1",
-    "typescript": "^5.2.2"
-  }
+  ]
 }

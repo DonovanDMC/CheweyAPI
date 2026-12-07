@@ -1,16 +1,17 @@
-import type CheweyAPI from ".";
-import { DiscordJS, Eris, Oceanic, type GenericClient } from "./analytics";
+import { DiscordJS, Eris, Oceanic, type GenericClient } from "./analytics/index.ts";
+
+import type CheweyAPI from "./index.ts";
 
 interface AutoPostingOptions {
     client: DiscordJS.GenericClient | Eris.GenericClient | Oceanic.GenericClient;
+    getMemoryUsage?: () => number;
     interval?: number;
     messages?: boolean;
     postOnStart?: boolean;
-    getMemoryUsage?(this: void): number;
 }
 
 export type PostStats = Record<"servers" | "users" | "channels" | "sent_messages" | "received_messages" | "ram_used", number>;
-export type BotAnalytics = PostStats & { created: string; };
+export type BotAnalytics = PostStats & { created: string };
 export default class CheweyBotAPIAnalytics {
     private client: GenericClient | undefined;
     private clientType: "discord.js" | "eris" | "oceanic" | undefined;
@@ -26,42 +27,40 @@ export default class CheweyBotAPIAnalytics {
     constructor(api: CheweyAPI) {
         this.api = api;
         // if they're initialized inline, the linter will move them down under initMessages
-        this.onReceive = () => this.receivedMessages++;
-        this.onSend = () => this.sentMessages++;
+        this.onReceive = (): void => {
+            this.receivedMessages++;
+        };
+        this.onSend = (): void => {
+            this.sentMessages++;
+        };
     }
 
-    private getMemoryUsage: (this: void) => number = () => process.memoryUsage().rss;
+    private getMemoryUsage: () => number = () => process.memoryUsage().rss;
 
-    private initMessages() {
-        if (this.messages === false) {
+    private initMessages(): void {
+        if (!this.messages) {
             return;
         }
-        // eslint-disable-next-line unicorn/consistent-function-scoping
+
         switch (this.clientType) {
             case "discord.js": {
-                if (this.messages) {
-                    DiscordJS.startMessages(this.client! as DiscordJS.GenericClient, this.onSend, this.onReceive);
-                }
+                DiscordJS.startMessages(this.client! as DiscordJS.GenericClient, this.onSend, this.onReceive);
                 break;
             }
 
             case "eris": {
-                if (this.messages) {
-                    Eris.startMessages(this.client! as Eris.GenericClient, this.onSend, this.onReceive);
-                }
+                Eris.startMessages(this.client! as Eris.GenericClient, this.onSend, this.onReceive);
                 break;
             }
 
             case "oceanic": {
-                if (this.messages) {
-                    Oceanic.startMessages(this.client! as Oceanic.GenericClient, this.onSend, this.onReceive);
-                }
+                Oceanic.startMessages(this.client! as Oceanic.GenericClient, this.onSend, this.onReceive);
                 break;
             }
         }
     }
 
-    private async sendAuto() {
+    private async sendAuto(): Promise<void> {
         let stats: Pick<PostStats, "servers" | "users" | "channels">;
         switch (this.clientType) {
             case "discord.js": {
@@ -86,19 +85,19 @@ export default class CheweyBotAPIAnalytics {
 
         await this.post({
             ...stats,
-            sent_messages:     this.sentMessages,
+            sent_messages: this.sentMessages,
             received_messages: this.receivedMessages,
-            ram_used:          this.getMemoryUsage()
+            ram_used: this.getMemoryUsage(),
         });
     }
 
-    private startAutoPost() {
+    private startAutoPost(): void {
         this.initMessages();
 
         if (this.postOnStart) {
             void this.sendAuto();
         }
-        this.interval = setInterval(this.sendAuto.bind(this), this.timeBetweenPosting);
+        this.interval = setInterval(() => void this.sendAuto(), this.timeBetweenPosting);
     }
 
     /**
@@ -107,15 +106,15 @@ export default class CheweyBotAPIAnalytics {
      * @param id Your user id.
      * @param type The type of analytics to get.
      */
-    async get(id: string, type: "latest" | "day" | "history") {
+    async get(id: string, type: "latest" | "day" | "history"): Promise<BotAnalytics> {
         return this.api.request<BotAnalytics>("GET", `/analytics/get${type}/${id}`);
     }
 
-    async getChannelsShield(id: string, format: "png" | "svg" = "png") {
+    async getChannelsShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "channels", format);
     }
 
-    async getCreatedShield(id: string, format: "png" | "svg" = "png") {
+    async getCreatedShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "created", format);
     }
 
@@ -126,7 +125,7 @@ export default class CheweyBotAPIAnalytics {
      *
      * @param id Your user id.
      */
-    async getDay(id: string) {
+    async getDay(id: string): Promise<BotAnalytics> {
         return this.get(id, "day");
     }
 
@@ -137,12 +136,12 @@ export default class CheweyBotAPIAnalytics {
      *
      * @param id Your user id.
      */
-    async getHistory(id: string) {
+    async getHistory(id: string): Promise<BotAnalytics> {
         return this.get(id, "history");
     }
 
-    async getInfoCard(id: string) {
-        return this.api.request<{ data: string; }>("GET", `/analytics/infocard/${id}`).then(r => r.data);
+    async getInfoCard(id: string): Promise<string> {
+        return this.api.request<{ data: string }>("GET", `/analytics/infocard/${id}`).then(r => r.data);
     }
 
     /**
@@ -152,31 +151,31 @@ export default class CheweyBotAPIAnalytics {
      *
      * @param id Your user id.
      */
-    async getLatest(id: string) {
+    async getLatest(id: string): Promise<BotAnalytics> {
         return this.get(id, "latest");
     }
 
-    async getRamUsedShield(id: string, format: "png" | "svg" = "png") {
+    async getRamUsedShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "ram_used", format);
     }
 
-    async getReceivedMessagesShield(id: string, format: "png" | "svg" = "png") {
+    async getReceivedMessagesShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "received_messages", format);
     }
 
-    async getSentMessagesShield(id: string, format: "png" | "svg" = "png") {
+    async getSentMessagesShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "sent_messages", format);
     }
 
-    async getServersShield(id: string, format: "png" | "svg" = "png") {
+    async getServersShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "servers", format);
     }
 
-    async getShield(id: string, type: "servers" | "users" | "channels" | "sent_messages" | "received_messages" | "ram_used" | "created", format: "png" | "svg" = "png") {
+    async getShield(id: string, type: "servers" | "users" | "channels" | "sent_messages" | "received_messages" | "ram_used" | "created", format: "png" | "svg" = "png"): Promise<string> {
         return this.api.request<string>("GET", `/analytics/getshield/${id}/${type}/${format}`, undefined, false);
     }
 
-    async getUsersShield(id: string, format: "png" | "svg" = "png") {
+    async getUsersShield(id: string, format: "png" | "svg" = "png"): Promise<string> {
         return this.getShield(id, "users", format);
     }
 
@@ -188,7 +187,7 @@ export default class CheweyBotAPIAnalytics {
      * * Eris 0.17.2
      * * Oceanic 1.8.1
      */
-    initAutoPosting(options: AutoPostingOptions | GenericClient) {
+    initAutoPosting(options: AutoPostingOptions | GenericClient): void {
         let client: GenericClient;
         const objPrototype = Object.getPrototypeOf({}) as object;
         if (Object.getPrototypeOf(options) === objPrototype) {
@@ -223,14 +222,14 @@ export default class CheweyBotAPIAnalytics {
             }
         } else if (Eris.isClient(client)) {
             this.clientType = "eris";
-            if (client.ready === true) {
+            if (client.ready) {
                 this.startAutoPost();
             } else {
                 client.once("ready", this.startAutoPost.bind(this));
             }
         } else if (Oceanic.isClient(client)) {
             this.clientType = "oceanic";
-            if (client.ready === true) {
+            if (client.ready) {
                 this.startAutoPost();
             } else {
                 client.once("ready", this.startAutoPost.bind(this));
@@ -243,13 +242,13 @@ export default class CheweyBotAPIAnalytics {
      *
      * @param data The stats to post
      */
-    async post(data: PostStats) {
+    async post(data: PostStats): Promise<PostStats> {
         return data;
         // return this.api.request<{ ok: boolean; }>("POST", "/analytics/post", data);
     }
 
     /** stop autoposting */
-    stopAutoPost() {
+    stopAutoPost(): boolean {
         if (this.interval === undefined) {
             return true;
         }
